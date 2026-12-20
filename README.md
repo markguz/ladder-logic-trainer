@@ -8,10 +8,16 @@ A browser-based tool for learning and practising PLC [ladder logic](https://en.w
 | --- | --- | --- |
 | 1 | Simulation engine (scan cycle, contacts, coils, latches, timers, counters, comparisons) | Done |
 | 2 | Sandbox editor with live power flow | Done |
-| 3 | Lessons and challenges | Next |
-| 4 | Hints, instruction reference, GitHub Pages deploy | Planned |
+| 3 | Lessons and challenges | Done |
+| 4 | Instruction reference, polish | Next |
 
-Live at **https://markguz.github.io/ladder-logic-trainer/** once Pages is enabled.
+Live at **https://markguz.github.io/ladder-logic-trainer/**.
+
+## Lessons
+
+The **Learn** tab has 20 lessons in four units (basics, memory, timers, counters and comparisons). Each explains one idea, then asks you to build a program, fix a broken one, or predict what a program does. Build answers are checked by running your program against a scripted sequence of inputs and showing which step failed and why. Hints and a worked solution are available, and progress is saved in the browser.
+
+Lessons live in `src/lessons/curriculum.ts`. `curriculum.test.ts` checks that every solution passes its own test and every starter program fails it.
 
 ## Using the sandbox
 

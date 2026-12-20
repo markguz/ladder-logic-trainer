@@ -16,6 +16,7 @@ import {
   type Program,
 } from '../engine';
 import { EXAMPLES } from '../examples';
+import { button, h } from '../ui/dom';
 import {
   addPath,
   cloneProgram,
@@ -32,7 +33,6 @@ import {
 import { lampColour } from './lamps';
 import { renderLadder, type RenderedLadder } from './render';
 
-const STORAGE_KEY = 'llt.sandbox.v1';
 const PUSH_BUTTON_RE = /start|stop|button|btn|^pb|push|reset|ack|jog|pulse|sensor/i;
 
 interface PaletteItem {
@@ -93,42 +93,44 @@ const SAME_KIND_OPS: Record<Instruction['kind'], Opcode[]> = {
   compare: ['EQU', 'NEQ', 'GRT', 'GEQ', 'LES', 'LEQ'],
 };
 
-function h<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<Record<string, string>> = {},
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v === undefined) continue;
-    if (k === 'class') e.className = v;
-    else e.setAttribute(k, v);
-  }
-  e.append(...children);
-  return e;
-}
-
-function button(label: string, onClick: () => void, props: Partial<Record<string, string>> = {}): HTMLButtonElement {
-  const b = h('button', { type: 'button', ...props }, label);
-  b.addEventListener('click', onClick);
-  return b;
-}
-
-function loadSaved(): Program {
+export function loadSavedProgram(key: string): Program | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (raw) {
       const p = JSON.parse(raw) as Program;
       if (Array.isArray(p.rungs)) return p;
     }
   } catch {
-    // fall through to the default example
+    // ignore unreadable saves
   }
-  return parseProgram(EXAMPLES[0].source);
+  return null;
 }
 
-export function mountSandbox(root: HTMLElement): void {
-  let program = loadSaved();
+export interface EditorOptions {
+  /** Program to start with. */
+  initial: Program;
+  /** Save every change to localStorage under this key. */
+  storageKey?: string;
+  /** Show examples, new, text, import and export. */
+  fileTools?: boolean;
+  /** Limit the palette to these instructions. */
+  allowedOps?: Opcode[];
+  /** true makes an input a switch, false a push button; others are guessed from the name. */
+  inputModes?: Record<string, boolean>;
+  /** Extra controls for the toolbar. */
+  toolbarExtra?: HTMLElement[];
+  onChange?: (p: Program) => void;
+}
+
+export interface EditorHandle {
+  getProgram(): Program;
+  /** Replace the program (undoable) and reset the simulator. */
+  setProgram(p: Program): void;
+  destroy(): void;
+}
+
+export function mountEditor(root: HTMLElement, opts: EditorOptions): EditorHandle {
+  let program = cloneProgram(opts.initial);
   const sim = new Simulator(program);
   let selection: Selection | null = program.rungs.length ? { rung: 0, path: null } : null;
   let running = true;
@@ -137,7 +139,7 @@ export function mountSandbox(root: HTMLElement): void {
   const redoStack: string[] = [];
   // Inputs that act as switches (stay on when clicked) rather than push buttons (on while held).
   // Names that sound like buttons start as push buttons; everything else starts as a switch.
-  const modeOverrides = new Map<string, boolean>();
+  const modeOverrides = new Map<string, boolean>(Object.entries(opts.inputModes ?? {}));
   const isSwitch = (tag: string) => modeOverrides.get(tag) ?? !PUSH_BUTTON_RE.test(tag);
   const held = new Set<string>(); // momentary inputs currently pressed
 
@@ -175,6 +177,7 @@ export function mountSandbox(root: HTMLElement): void {
     sim.reset();
     modeOverrides.clear();
   });
+  exampleSel.hidden = !opts.fileTools;
 
   const newBtn = button('New', () => {
     commit(() => {
@@ -192,16 +195,20 @@ export function mountSandbox(root: HTMLElement): void {
   const header = h(
     'header',
     { class: 'toolbar' },
-    h('h1', {}, 'Ladder Logic Sandbox'),
     h('div', { class: 'group' }, runBtn, stepBtn, resetBtn, speedSel, timeEl),
     h('div', { class: 'group' }, undoBtn, redoBtn),
-    h('div', { class: 'group' }, exampleSel, newBtn, textBtn, importBtn, exportBtn, fileInput),
+    opts.fileTools
+      ? h('div', { class: 'group' }, exampleSel, newBtn, textBtn, importBtn, exportBtn, fileInput)
+      : h('div', { class: 'group' }, textBtn),
+    ...(opts.toolbarExtra?.length ? [h('div', { class: 'group' }, ...opts.toolbarExtra)] : []),
   );
 
   const palette = h('aside', { class: 'palette' });
   for (const g of PALETTE) {
+    const items = g.items.filter((i) => !opts.allowedOps || opts.allowedOps.includes(i.op));
+    if (!items.length) continue;
     palette.append(h('h3', {}, g.group));
-    for (const item of g.items) {
+    for (const item of items) {
       palette.append(button(item.label, () => addInstruction(item.op), { title: item.help, class: 'pal' }));
     }
   }
@@ -239,6 +246,7 @@ export function mountSandbox(root: HTMLElement): void {
     h('details', {}, h('summary', {}, 'All tags'), tagsEl),
   );
 
+  root.classList.add('editor');
   root.replaceChildren(header, h('div', { class: 'layout' }, palette, canvas, side));
 
   // ---------- state changes ----------
@@ -252,7 +260,8 @@ export function mountSandbox(root: HTMLElement): void {
 
   function afterChange() {
     sim.program = program;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(program));
+    if (opts.storageKey) localStorage.setItem(opts.storageKey, JSON.stringify(program));
+    opts.onChange?.(program);
     if (selection && !program.rungs[selection.rung]) selection = program.rungs.length ? { rung: program.rungs.length - 1, path: null } : null;
     if (selection && selection.path && !tryGetElement(program.rungs[selection.rung], selection.path)) {
       selection = { rung: selection.rung, path: null };
@@ -568,12 +577,13 @@ export function mountSandbox(root: HTMLElement): void {
     drawLive();
   }
 
-  window.addEventListener('pointerup', () => {
+  const onPointerUp = () => {
     if (!held.size) return;
     for (const t of held) sim.set(t, false);
     held.clear();
     drawLive();
-  });
+  };
+  window.addEventListener('pointerup', onPointerUp);
 
   function drawLive() {
     for (const [tag, b] of inputButtons) b.classList.toggle('on', sim.getBool(tag));
@@ -702,7 +712,7 @@ export function mountSandbox(root: HTMLElement): void {
   }
 
   // ---------- keyboard ----------
-  document.addEventListener('keydown', (ev) => {
+  const onKeyDown = (ev: KeyboardEvent) => {
     const t = ev.target as HTMLElement;
     const typing = t.closest('input, textarea, select, dialog');
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !typing) {
@@ -713,7 +723,8 @@ export function mountSandbox(root: HTMLElement): void {
       ev.preventDefault();
       deleteSelection();
     }
-  });
+  };
+  document.addEventListener('keydown', onKeyDown);
 
   // ---------- run loop ----------
   const SCAN_MS = 10;
@@ -734,11 +745,31 @@ export function mountSandbox(root: HTMLElement): void {
       lastDraw = now;
       drawLive();
     }
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
 
+  let rafId = 0;
   setRunning(true);
   drawStatic();
-  requestAnimationFrame(frame);
+  rafId = requestAnimationFrame(frame);
+
+  return {
+    getProgram: () => cloneProgram(program),
+    setProgram(p: Program) {
+      commit(() => {
+        program = cloneProgram(p);
+        selection = program.rungs.length ? { rung: 0, path: null } : null;
+      });
+      sim.reset();
+      held.clear();
+      drawLive();
+    },
+    destroy() {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('pointerup', onPointerUp);
+      document.removeEventListener('keydown', onKeyDown);
+      root.replaceChildren();
+    },
+  };
 }
 

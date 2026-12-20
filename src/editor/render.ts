@@ -87,7 +87,7 @@ export function renderLadder(opts: RenderOptions): RenderedLadder {
     return l;
   };
 
-  const maxW = Math.max(5, ...program.rungs.map((r) => sizeOf(r.logic).w));
+  const maxW = Math.max(4, ...program.rungs.map((r) => sizeOf(r.logic).w));
   const railR = X0 + maxW * CW + 18;
   const width = railR + 20;
   const root = svg('svg', { class: 'ladder' });
