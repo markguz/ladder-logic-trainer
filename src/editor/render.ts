@@ -36,6 +36,9 @@ export interface RenderOptions {
   sim: Simulator;
   selection: Selection | null;
   onSelect?: (sel: Selection) => void;
+  /** Tags that are inputs: clicking a contact for one of these operates it. */
+  isInput?: (tag: string) => boolean;
+  onPressInput?: (tag: string) => void;
 }
 
 /** The diagram, plus a function that refreshes colours and values from the simulator without rebuilding it. */
@@ -69,7 +72,7 @@ const samePath = (a: Path | null, b: Path | null) =>
   a !== null && b !== null && a.length === b.length && a.every((v, i) => v === b[i]);
 
 export function renderLadder(opts: RenderOptions): RenderedLadder {
-  const { program, sim, selection, onSelect } = opts;
+  const { program, sim, selection, onSelect, isInput, onPressInput } = opts;
   const updaters: (() => void)[] = [];
   const live = () => sim.scanCount > 0;
   const powered: Powered = (e, side) => {
@@ -122,14 +125,25 @@ export function renderLadder(opts: RenderOptions): RenderedLadder {
 
     for (const p of layoutSeries(rung.logic, 0, 0)) {
       const selected = selection?.rung === ri && samePath(selection.path, p.path);
+      const el = p.el;
+      const inputTag = el.kind === 'contact' && el.op !== 'ONS' && isInput?.(el.tag) ? el.tag : null;
       const select = (ev: Event) => {
         ev.stopPropagation();
+        if (inputTag) {
+          ev.preventDefault();
+          onPressInput?.(inputTag);
+        }
         onSelect?.({ rung: ri, path: p.path });
       };
       if (p.el.kind === 'parallel') {
         g.append(drawParallel(ctx, p, colX, rowY, wire, selected, select));
       } else if (p.el.kind !== 'series') {
-        g.append(drawInstruction(ctx, p, p.el, colX, rowY, wire, selected, select));
+        const ig = drawInstruction(ctx, p, p.el, colX, rowY, wire, selected, select);
+        if (inputTag) {
+          ig.classList.add('pressable');
+          ig.append(svg('title', {}, `Click to operate ${inputTag}`));
+        }
+        g.append(ig);
       }
     }
     root.append(g);

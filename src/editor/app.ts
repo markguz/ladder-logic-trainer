@@ -32,6 +32,7 @@ import {
 import { renderLadder, type RenderedLadder } from './render';
 
 const STORAGE_KEY = 'llt.sandbox.v1';
+const PUSH_BUTTON_RE = /start|stop|button|btn|^pb|push|reset|ack|jog|pulse|sensor/i;
 
 interface PaletteItem {
   op: Opcode;
@@ -133,7 +134,10 @@ export function mountSandbox(root: HTMLElement): void {
   let speed = 1;
   const undoStack: string[] = [];
   const redoStack: string[] = [];
-  const latched = new Set<string>(); // inputs in toggle mode rather than push-button mode
+  // Inputs that act as switches (stay on when clicked) rather than push buttons (on while held).
+  // Names that sound like buttons start as push buttons; everything else starts as a switch.
+  const modeOverrides = new Map<string, boolean>();
+  const isSwitch = (tag: string) => modeOverrides.get(tag) ?? !PUSH_BUTTON_RE.test(tag);
   const held = new Set<string>(); // momentary inputs currently pressed
 
   // ---------- DOM skeleton ----------
@@ -168,7 +172,7 @@ export function mountSandbox(root: HTMLElement): void {
       selection = { rung: 0, path: null };
     });
     sim.reset();
-    latched.clear();
+    modeOverrides.clear();
   });
 
   const newBtn = button('New', () => {
@@ -226,7 +230,7 @@ export function mountSandbox(root: HTMLElement): void {
     h('h2', {}, 'Selected'),
     inspector,
     h('h2', {}, 'Inputs'),
-    h('p', { class: 'small' }, 'Press and hold to push a button. Tick the box to make it a switch that stays on.'),
+    h('p', { class: 'small' }, 'Click an input here or its contact on the diagram. Switches stay on until clicked again; push buttons are on only while held.'),
     inputsEl,
     h('h2', {}, 'Outputs'),
     outputsEl,
@@ -531,25 +535,16 @@ export function mountSandbox(root: HTMLElement): void {
       const b = h('button', { type: 'button', class: 'chip input' }, tag);
       b.addEventListener('pointerdown', (ev) => {
         ev.preventDefault();
-        if (latched.has(tag)) {
-          sim.set(tag, !sim.getBool(tag));
-        } else {
-          sim.set(tag, true);
-          held.add(tag);
-        }
-        drawLive();
+        pressInput(tag);
       });
-      const lock = h('input', { type: 'checkbox', title: 'Switch: stays on when clicked' });
-      lock.checked = latched.has(tag);
+      const lock = h('input', { type: 'checkbox' });
+      lock.checked = isSwitch(tag);
       lock.addEventListener('change', () => {
-        if (lock.checked) latched.add(tag);
-        else {
-          latched.delete(tag);
-          sim.set(tag, false);
-        }
+        modeOverrides.set(tag, lock.checked);
+        if (!lock.checked) sim.set(tag, false);
       });
       inputButtons.set(tag, b);
-      inputsEl.append(h('span', { class: 'chip-wrap' }, b, lock));
+      inputsEl.append(h('span', { class: 'chip-wrap' }, b, h('label', { class: 'switch-label', title: 'Ticked: a switch that stays on when clicked. Unticked: a push button that is on only while held.' }, lock, 'switch')));
     }
     outputsEl.replaceChildren();
     outputLamps.clear();
@@ -559,6 +554,16 @@ export function mountSandbox(root: HTMLElement): void {
       outputLamps.set(tag, l);
       outputsEl.append(l);
     }
+  }
+
+  function pressInput(tag: string) {
+    if (isSwitch(tag)) {
+      sim.set(tag, !sim.getBool(tag));
+    } else {
+      sim.set(tag, true);
+      held.add(tag);
+    }
+    drawLive();
   }
 
   window.addEventListener('pointerup', () => {
@@ -603,6 +608,8 @@ export function mountSandbox(root: HTMLElement): void {
         selection = s;
         drawStatic();
       },
+      isInput: (t) => inputButtons.has(t),
+      onPressInput: pressInput,
     });
     diagram.replaceChildren(ladder.svg);
   }

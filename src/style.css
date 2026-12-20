@@ -82,6 +82,7 @@ svg.ladder { display: block; user-select: none; }
 .bit.on { fill: var(--power); font-weight: 700; }
 .hit { fill: transparent; cursor: pointer; }
 .hit:hover { fill: rgba(37, 99, 235, 0.06); }
+.pressable .hit:hover { fill: rgba(22, 163, 74, 0.1); }
 .branch-hit:hover { fill: rgba(37, 99, 235, 0.15); }
 .sel-box { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 3; pointer-events: none; }
 
@@ -96,6 +97,7 @@ svg.ladder { display: block; user-select: none; }
 .chip-wrap { display: inline-flex; align-items: center; gap: 0.15rem; }
 .chip { padding: 0.35rem 0.7rem; border-radius: 999px; border: 1px solid var(--line); background: #eef0f3; }
 .chip.input { touch-action: none; }
+.switch-label { display: inline-flex; align-items: center; gap: 0.15rem; font-size: 0.75rem; color: var(--muted); margin-right: 0.35rem; cursor: pointer; }
 .chip.input.on { background: var(--power); border-color: var(--power); color: #fff; }
 .chip.lamp.on { background: #facc15; border-color: #eab308; box-shadow: 0 0 10px #fde047; }
 .blocks { margin-top: 0.75rem; }
