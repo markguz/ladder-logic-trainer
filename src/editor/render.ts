@@ -3,6 +3,7 @@
  */
 import type { Element, Instruction, Operand, Program } from '../engine';
 import type { Simulator } from '../engine';
+import { namedColour } from './lamps';
 import { layoutSeries, sizeOf, type Placed } from './layout';
 import type { Path, Selection } from './model';
 
@@ -249,7 +250,10 @@ function drawInstruction(
     g.append(svg('text', { x: cx, y: cy - 24, class: 'tag' }, i.tag));
   } else if (i.kind === 'coil') {
     const on = () => ctx.live() && sim.getBool(i.tag);
-    fill(svg('circle', { cx, cy, r: 13, class: 'sym-fill' }), on);
+    const colour = namedColour(i.tag);
+    const bulb = svg('circle', { cx, cy, r: 13, class: 'sym-fill' });
+    if (colour) bulb.style.fill = colour;
+    fill(bulb, on);
     sym(svg('path', { d: `M ${cx - 6} ${cy - 15} A 18 18 0 0 0 ${cx - 6} ${cy + 15}` }), on);
     sym(svg('path', { d: `M ${cx + 6} ${cy - 15} A 18 18 0 0 1 ${cx + 6} ${cy + 15}` }), on);
     g.append(wire({ x1: cx - 14, y1: cy, x2: cx - 11, y2: cy }, pin));

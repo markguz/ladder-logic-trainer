@@ -99,7 +99,10 @@ svg.ladder { display: block; user-select: none; }
 .chip.input { touch-action: none; }
 .switch-label { display: inline-flex; align-items: center; gap: 0.15rem; font-size: 0.75rem; color: var(--muted); margin-right: 0.35rem; cursor: pointer; }
 .chip.input.on { background: var(--power); border-color: var(--power); color: #fff; }
-.chip.lamp.on { background: #facc15; border-color: #eab308; box-shadow: 0 0 10px #fde047; }
+.chip.lamp { display: inline-flex; align-items: center; gap: 0.4rem; }
+.bulb { width: 0.85rem; height: 0.85rem; border-radius: 50%; border: 1px solid #9aa4b1; background: color-mix(in srgb, var(--lamp) 18%, #e5e8ec); }
+.chip.lamp.on { background: color-mix(in srgb, var(--lamp) 22%, #fff); border-color: var(--lamp); }
+.chip.lamp.on .bulb { background: var(--lamp); border-color: var(--lamp); box-shadow: 0 0 8px 2px var(--lamp); }
 .blocks { margin-top: 0.75rem; }
 .meter { display: grid; grid-template-columns: 4.5em 1fr; gap: 0 0.5rem; align-items: center; margin-bottom: 0.4rem; }
 .meter small { grid-column: 2; color: var(--muted); font-variant-numeric: tabular-nums; }

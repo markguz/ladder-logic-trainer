@@ -29,6 +29,7 @@ import {
   wrapInBranch,
   type Selection,
 } from './model';
+import { lampColour } from './lamps';
 import { renderLadder, type RenderedLadder } from './render';
 
 const STORAGE_KEY = 'llt.sandbox.v1';
@@ -550,7 +551,8 @@ export function mountSandbox(root: HTMLElement): void {
     outputLamps.clear();
     if (!u.outputs.length) outputsEl.append(h('p', { class: 'small' }, 'Coils show up here.'));
     for (const tag of u.outputs) {
-      const l = h('span', { class: 'chip lamp' }, tag);
+      const l = h('span', { class: 'chip lamp' }, h('span', { class: 'bulb' }), tag);
+      l.style.setProperty('--lamp', lampColour(tag));
       outputLamps.set(tag, l);
       outputsEl.append(l);
     }

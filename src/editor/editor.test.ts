@@ -104,3 +104,14 @@ describe('layout', () => {
     ]);
   });
 });
+
+describe('lamp colours', async () => {
+  const { lampColour, namedColour, DEFAULT_LAMP } = await import('./lamps');
+  it('uses the colour in the tag name, otherwise yellow', () => {
+    expect(lampColour('Red')).toBe(namedColour('red'));
+    expect(lampColour('NorthGreen')).not.toBe(DEFAULT_LAMP);
+    expect(lampColour('AmberLamp')).toBe(namedColour('Amber'));
+    expect(lampColour('Lamp')).toBe(DEFAULT_LAMP);
+    expect(namedColour('Motor')).toBeNull();
+  });
+});
