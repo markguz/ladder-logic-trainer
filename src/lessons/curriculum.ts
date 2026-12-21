@@ -374,7 +374,7 @@ XIC(Enable)XIO(OnTime.DN)OTE(Lamp);`,
 That makes it a running-hours meter: total up how long something has run across many starts and stops.`,
     exercise: {
       kind: 'build',
-      brief: 'Once `Pump` (a switch) has run for 5 seconds in total, even across several runs, turn on `Service`. Service stays on whether the pump is running or stopped, until `ServiceDone` (a push button) is pressed. Pressing it, at any time, clears the light and the running time so the count starts again from zero.',
+      brief: '`Pump` is an input that is ON while the pump is running (the check switches it, so don\'t give it a coil). Once the pump has run for 5 seconds in total, even across several runs, turn on `Service`. Service stays on whether the pump is running or stopped, until `ServiceDone` (a push button) is pressed. Pressing it, at any time, clears the light and the running time so the count starts again from zero.',
       allowedOps: ['XIC', 'XIO', 'OTE', 'TON', 'RTO', 'RES'],
       inputModes: { Pump: true, ServiceDone: false },
       requiredTags: ['Pump', 'Service', 'ServiceDone'],

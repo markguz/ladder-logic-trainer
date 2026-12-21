@@ -4,7 +4,7 @@ import { loadSavedProgram, mountEditor } from '../editor/editor';
 import { emptyRung } from '../editor/model';
 import { renderLadder } from '../editor/render';
 import { lampColour } from '../editor/lamps';
-import { checkBuild, describeValue, predictAnswer, runScenario } from '../lessons/check';
+import { checkBuild, describeValue, exerciseIo, predictAnswer, runScenario } from '../lessons/check';
 import { ALL_LESSONS, findLesson } from '../lessons/curriculum';
 import { completedLessons, lessonWorkKey, markComplete } from '../lessons/progress';
 import type { BuildExercise, Lesson, PredictExercise } from '../lessons/types';
@@ -64,6 +64,7 @@ function successBox(next: Lesson | undefined): HTMLElement {
 function buildExercise(lesson: Lesson, ex: BuildExercise, pane: HTMLElement, work: HTMLElement, next: Lesson | undefined): Page {
   const starter = (): Program => (ex.starter ? parseProgram(ex.starter) : { rungs: [emptyRung()] });
   const key = lessonWorkKey(lesson.id);
+  const io = exerciseIo(ex);
   const results = h('div', { class: 'results' });
 
   const editor = mountEditor(work, {
@@ -77,6 +78,18 @@ function buildExercise(lesson: Lesson, ex: BuildExercise, pane: HTMLElement, wor
   const check = () => {
     const r = checkBuild(editor.getProgram(), ex);
     results.replaceChildren();
+    if (r.drivenInputs.length) {
+      const t = r.drivenInputs.join(', ');
+      results.append(
+        h(
+          'div',
+          { class: 'result fail' },
+          h('strong', {}, `${t} ${r.drivenInputs.length === 1 ? 'is an input' : 'are inputs'}. `),
+          `The check switches ${t} on and off itself, like a real switch or sensor wired to the PLC, but your program also writes ${r.drivenInputs.length === 1 ? 'it' : 'them'} with a coil, which overrides the check every scan. Use ${t} only on contacts, and take out the coil.`,
+        ),
+      );
+      return;
+    }
     if (r.missingTags.length) {
       results.append(
         h(
@@ -142,7 +155,8 @@ function buildExercise(lesson: Lesson, ex: BuildExercise, pane: HTMLElement, wor
       { class: 'task' },
       h('h2', {}, ex.starter ? 'Fix it' : 'Your task'),
       markdown(ex.brief),
-      h('div', { class: 'need' }, 'Tags: ', ...ex.requiredTags.map((t) => h('code', {}, t))),
+      h('div', { class: 'need' }, h('span', { title: 'The check operates these, like switches and sensors wired to the PLC. Read them with contacts.' }, 'Inputs:'), ...io.inputs.map((t) => h('code', {}, t))),
+      h('div', { class: 'need' }, h('span', { title: 'The check watches these. Your program drives them.' }, 'Outputs:'), ...io.outputs.map((t) => h('code', {}, t))),
       h('div', { class: 'actions' }, button('Check my answer', check, { class: 'primary' }), hintBtn, solutionBtn, resetBtn),
       hintsBox,
       results,

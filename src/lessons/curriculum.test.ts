@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { diagnose, parseProgram, runSequence, tagUsage } from '../engine';
 import { ALL_LESSONS, findLesson } from './curriculum';
-import { checkBuild, predictAnswer } from './check';
+import { checkBuild, exerciseIo, predictAnswer } from './check';
 
 describe('curriculum', () => {
   it('has unique lesson ids', () => {
@@ -43,6 +43,11 @@ describe('curriculum', () => {
           });
         }
 
+        it('inputs and outputs cover the required tags', () => {
+          const io = exerciseIo(ex);
+          for (const t of ex.requiredTags) expect([...io.inputs, ...io.outputs]).toContain(t);
+        });
+
         it('an empty program fails', () => {
           expect(checkBuild({ rungs: [] }, ex).passed).toBe(false);
         });
@@ -57,6 +62,14 @@ describe('curriculum', () => {
       });
     }
   }
+
+  it('rejects a program that drives an input with a coil', () => {
+    const ex = findLesson('retentive')!.lesson.exercise as never;
+    const p = parseProgram('XIC(Enable)[RTO(T1,5s),XIC(T1.DN)OTE(Service)]OTE(Pump);XIC(ServiceDone)RES(T1);');
+    const r = checkBuild(p, ex);
+    expect(r.passed).toBe(false);
+    expect(r.drivenInputs).toEqual(['Pump']);
+  });
 
   it('predict answers match the written explanations', () => {
     expect(predictAnswer(findLesson('predict-basics')!.lesson.exercise as never)).toEqual({ X: false, Y: true, Z: false });

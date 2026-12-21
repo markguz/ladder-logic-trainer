@@ -171,7 +171,8 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; background
 .prose ul { margin: 0 0 0.7rem; padding-left: 1.2rem; line-height: 1.5; }
 .task { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 0.9rem; margin: 1rem 0; }
 .task h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 0.4rem; }
-.need { font-size: 0.85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+.need span[title] { cursor: help; border-bottom: 1px dotted var(--muted); }
+.need { margin-bottom: 0.25rem; font-size: 0.85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
 .hints .hint { background: #fffbeb; border-left: 3px solid #f59e0b; padding: 0.4rem 0.6rem; margin: 0.4rem 0; font-size: 0.9rem; }
 .result { padding: 0.5rem 0.7rem; border-radius: 6px; margin: 0.6rem 0 0.3rem; }
 .result.pass { background: #dcfce7; color: #14532d; }
